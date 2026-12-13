@@ -12,6 +12,9 @@ const STORAGE = {
   goals: "diet-mobile-goals-v1",
   avatars: "diet-mobile-avatars-v1",
   profileDetails: "diet-mobile-profile-details-v1",
+  themes: "diet-mobile-themes-v1",
+  periodRecords: "diet-mobile-period-records-v1",
+  trainingHistory: "diet-mobile-training-history-v1",
   emergency: "diet-mobile-emergency-v1",
   currentUser: "diet-mobile-current-user-v1",
   accounts: "diet-local-accounts-v1",
@@ -32,7 +35,7 @@ const feedbackOptions = [
 ];
 
 const goalOptions = [
-  { id: "weight", name: "体重管理", icon: "秤", description: "按起始日期、起始体重、目标日期和目标体重观察长期趋势。" }
+  { id: "weight", name: "体重管理", icon: "◎", description: "按起始日期、起始体重、目标日期和目标体重观察长期趋势。" }
 ];
 
 const deviationReasonOptions = [
@@ -74,6 +77,16 @@ const simpleAlternatives = {
     title: "简化加餐：酸奶 + 水果",
     items: ["无糖原味酸奶 200 g / 150 g", "当季水果一份"]
   }
+};
+
+const mealCalorieEstimates = {
+  1: { breakfast: { a: 420, b: 280 }, lunch: { a: 630, b: 420 }, dinner: { a: 570, b: 380 }, snack: { a: 180, b: 120 } },
+  2: { breakfast: { a: 390, b: 260 }, lunch: { a: 570, b: 380 }, dinner: { a: 510, b: 340 }, snack: { a: 170, b: 110 } },
+  3: { breakfast: { a: 370, b: 250 }, lunch: { a: 570, b: 380 }, dinner: { a: 540, b: 360 }, snack: { a: 180, b: 120 } },
+  4: { breakfast: { a: 410, b: 270 }, lunch: { a: 540, b: 360 }, dinner: { a: 540, b: 360 }, snack: { a: 170, b: 110 } },
+  5: { breakfast: { a: 360, b: 240 }, lunch: { a: 570, b: 380 }, dinner: { a: 540, b: 360 }, snack: { a: 170, b: 110 } },
+  6: { breakfast: { a: 410, b: 270 }, lunch: { a: 630, b: 420 }, dinner: { a: 450, b: 300 }, snack: { a: 180, b: 120 } },
+  7: { breakfast: { a: 370, b: 250 }, lunch: { a: 570, b: 380 }, dinner: { a: 540, b: 360 }, snack: { a: 170, b: 110 } }
 };
 
 const menus = [
@@ -505,6 +518,9 @@ let dailyNotes = loadObject(STORAGE.dailyNotes);
 let goals = loadObject(STORAGE.goals);
 let avatars = loadObject(STORAGE.avatars);
 let profileDetails = loadObject(STORAGE.profileDetails);
+let themes = loadObject(STORAGE.themes);
+let periodRecords = loadArray(STORAGE.periodRecords);
+let trainingHistory = loadArray(STORAGE.trainingHistory);
 let emergencyNotices = loadArray(STORAGE.emergency);
 let accounts = loadArray(STORAGE.accounts);
 let currentAccount = getSessionAccount();
@@ -677,7 +693,7 @@ function showAuthScreen(message = "") {
   document.querySelector("#authScreen").hidden = false;
   document.querySelector("#authMessage").textContent = message;
   const hasAccounts = accounts.length > 0;
-  document.querySelector("#showRegister").hidden = accounts.length >= 2;
+  document.querySelector("#showRegister").hidden = false;
   setAuthMode(hasAccounts ? "login" : "register");
 }
 
@@ -848,13 +864,16 @@ function resolveMeal(menu, mealKey, weekIndex) {
   const feedback = dishFeedback[currentUserId]?.[menuItemId];
   const needsSimplification = feedback === "toomuch" || feedback === "dislike";
   const sourceMeal = menu[mealKey];
+  const calorieEstimate = mealCalorieEstimates[menu.day]?.[mealKey] || { a: 0, b: 0 };
 
   if (!needsSimplification) {
     return {
       ...sourceMeal,
       menuItemId,
       feedback,
-      simplified: false
+      simplified: false,
+      calories: calorieEstimate.a + calorieEstimate.b,
+      caloriesByMember: { ...calorieEstimate }
     };
   }
 
@@ -864,8 +883,21 @@ function resolveMeal(menu, mealKey, weekIndex) {
     feedback,
     simplified: true,
     originalTitle: sourceMeal.title,
-    weekLabel: `第 ${weekIndex + 1} 周`
+    weekLabel: `第 ${weekIndex + 1} 周`,
+    calories: Math.round((calorieEstimate.a + calorieEstimate.b) * 0.9),
+    caloriesByMember: {
+      a: Math.round(calorieEstimate.a * 0.9),
+      b: Math.round(calorieEstimate.b * 0.9)
+    }
   };
+}
+
+function getMealCalorieText(meal) {
+  const caloriesByMember = meal.caloriesByMember || {
+    a: Math.round((meal.calories || 0) * 0.6),
+    b: Math.round((meal.calories || 0) * 0.4)
+  };
+  return `${getMemberName("a")} 约 ${caloriesByMember.a} kcal · ${getMemberName("b")} 约 ${caloriesByMember.b} kcal（估算）`;
 }
 
 function getWeekMenu(dayIndex, weekIndex = getCurrentWeekIndex()) {
@@ -1355,7 +1387,7 @@ function renderToday() {
   document.querySelector("#homeSubtitle").textContent = `${next.label} · 第 ${getCurrentWeekDayIndex() + 1} 个计划日`;
   document.querySelector("#nextMealName").textContent = next.meal.title;
   document.querySelector("#nextMealTime").textContent =
-    `${String(Math.floor(next.at / 60)).padStart(2, "0")}:${String(next.at % 60).padStart(2, "0")} · 点击下方展开操作指南`;
+    `${String(Math.floor(next.at / 60)).padStart(2, "0")}:${String(next.at % 60).padStart(2, "0")} · ${getMealCalorieText(next.meal)} · 点击下方展开操作指南`;
 
   document.querySelector("#todayGuideContent").innerHTML = `
     <div class="guide-block">
@@ -1365,7 +1397,7 @@ function renderToday() {
     <div class="guide-block">
       <strong>两人分别多少量</strong>
       <p><b>${escapeHtml(getMemberName("a"))}</b>：${escapeHtml(getMealPersonPortion(next.key, "a", next.meal.title))}</p>
-      <p><b>${escapeHtml(getMemberName("b"))}：</b>${escapeHtml(getMealPersonPortion(next.key, "b", next.meal.title))}</p>
+      <p><b>${escapeHtml(getMemberName("b"))}</b>：${escapeHtml(getMealPersonPortion(next.key, "b", next.meal.title))}</p>
     </div>
     <div class="guide-block">
       <strong>操作步骤</strong>
@@ -1399,10 +1431,33 @@ function renderToday() {
     `;
   }
 
-  const todayNote = dailyNotes[currentUserId]?.[isoToday()] || "";
-  document.querySelector("#todayNoteInput").value = todayNote;
+  renderTodayFullMenu();
   renderTodaySnack();
   renderActiveEmergency();
+}
+
+function renderTodayFullMenu() {
+  const menu = getWeekMenu(getCurrentWeekDayIndex());
+  const meals = [
+    { label: "早餐", time: "08:00", meal: menu.meals.breakfast },
+    { label: "午餐", time: "12:30", meal: menu.meals.lunch },
+    { label: "晚餐", time: "18:30", meal: menu.meals.dinner }
+  ];
+  document.querySelector("#todayFullMenuContent").innerHTML = `
+    <div class="full-menu-list">
+      ${meals
+        .map(
+          ({ label, time, meal }) => `
+            <article>
+              <strong>${label} · ${time} · ${escapeHtml(meal.title)}</strong>
+              <p>${escapeHtml(meal.items.join("；"))}</p>
+              <small>${escapeHtml(getMealCalorieText(meal))}</small>
+            </article>
+          `
+        )
+        .join("")}
+    </div>
+  `;
 }
 
 function getTrainingSnackSuggestion(memberId, training) {
@@ -1438,13 +1493,8 @@ function renderTrainingSnackSection(date, title) {
 
 function renderTodaySnack() {
   const today = isoToday();
-  const tomorrow = toIsoDate(addDays(startOfToday(), 1));
   const todayHasTraining = ["a", "b"].some((memberId) => {
     const training = getTrainingFor(today, memberId);
-    return training.strength || training.cardio;
-  });
-  const tomorrowHasTraining = ["a", "b"].some((memberId) => {
-    const training = getTrainingFor(tomorrow, memberId);
     return training.strength || training.cardio;
   });
   document.querySelector("#todaySnackContent").innerHTML = `
@@ -1452,11 +1502,6 @@ function renderTodaySnack() {
       todayHasTraining
         ? renderTrainingSnackSection(today, "今天")
         : `<div class="snack-rest-message">今天没有训练计划，按正常三餐执行，不安排额外加餐。</div>`
-    }
-    ${
-      tomorrowHasTraining
-        ? renderTrainingSnackSection(tomorrow, "明日预览")
-        : `<div class="snack-rest-message">明日暂无训练计划，不安排训练加餐。</div>`
     }
   `;
 }
@@ -1537,6 +1582,7 @@ function renderMenu() {
           <div class="meal-items">
             ${meal.items.map((item) => `<p>${escapeHtml(item)}</p>`).join("")}
           </div>
+          <p class="meal-calorie-note">${escapeHtml(getMealCalorieText(meal))}</p>
           <p class="portion-caption">两人本餐份量 · 参考</p>
           <div class="meal-person-portions">
             <div>
@@ -1592,9 +1638,18 @@ function renderNextWeekPreview() {
             <strong>${escapeHtml(menu.short)}</strong>
             <span>${formatDateShort(menu.date)}</span>
           </header>
-          <p><b>早</b>${escapeHtml(menu.meals.breakfast.title)}</p>
-          <p><b>午</b>${escapeHtml(menu.meals.lunch.title)}</p>
-          <p><b>晚</b>${escapeHtml(menu.meals.dinner.title)}</p>
+          <div class="next-week-line">
+            <b>早</b>
+            <div><strong>${escapeHtml(menu.meals.breakfast.title)}</strong><small>${escapeHtml(getMealCalorieText(menu.meals.breakfast))}</small></div>
+          </div>
+          <div class="next-week-line">
+            <b>午</b>
+            <div><strong>${escapeHtml(menu.meals.lunch.title)}</strong><small>${escapeHtml(getMealCalorieText(menu.meals.lunch))}</small></div>
+          </div>
+          <div class="next-week-line">
+            <b>晚</b>
+            <div><strong>${escapeHtml(menu.meals.dinner.title)}</strong><small>${escapeHtml(getMealCalorieText(menu.meals.dinner))}</small></div>
+          </div>
         </article>
       `;
     })
@@ -2050,8 +2105,8 @@ function getProfileDetails(memberId) {
   };
 }
 
-function calculateCalorieTarget(memberId) {
-  const goal = getGoal(memberId);
+function calculateCalorieTarget(memberId, goalOverride = null) {
+  const goal = goalOverride || getGoal(memberId);
   const details = getProfileDetails(memberId);
   const weight = getLatestWeight(memberId) || Number(goal.startWeight);
   const height = Number(details.height);
@@ -2068,10 +2123,26 @@ function calculateCalorieTarget(memberId) {
   const activityFactor =
     trainingDays >= 6 ? 1.7 : trainingDays >= 4 ? 1.55 : trainingDays >= 2 ? 1.4 : 1.25;
   let target = bmr * activityFactor;
-  if (Number(goal.targetWeight) < Number(goal.startWeight)) target -= 300;
-  if (Number(goal.targetWeight) > Number(goal.startWeight)) target += 200;
-  target = Math.max(bmr * 1.2, target);
+  const startWeight = Number(goal.startWeight);
+  const targetWeight = Number(goal.targetWeight);
+  if (goal.startDate && goal.targetDate && startWeight && targetWeight) {
+    const totalDays = Math.max(7, dayDifference(parseLocalDate(goal.startDate), parseLocalDate(goal.targetDate)));
+    const requiredDailyChange = (Math.abs(targetWeight - startWeight) * 7700) / totalDays;
+    const adjustment = Math.min(500, Math.max(150, Math.round(requiredDailyChange / 50) * 50));
+    if (targetWeight < startWeight) target -= adjustment;
+    if (targetWeight > startWeight) target += Math.min(300, adjustment);
+  }
+  const safetyFloor = details.sex === "female" ? 1500 : 1800;
+  target = Math.max(safetyFloor, target);
   return Math.round(target / 50) * 50;
+}
+
+function getCalorieRecommendationLabel(memberId, goalOverride = null) {
+  const recommendation = calculateCalorieTarget(memberId, goalOverride);
+  if (!recommendation) return "系统推荐：完善资料后计算";
+  const details = getProfileDetails(memberId);
+  const safetyFloor = details.sex === "female" ? 1500 : 1800;
+  return `系统推荐：${recommendation} kcal${recommendation === safetyFloor ? "（已按安全下限）" : ""}`;
 }
 
 function getGoalProgress(goal, currentWeight) {
@@ -2111,6 +2182,16 @@ function getAvatarMarkup(memberId, className = "") {
   return `<span class="member-avatar avatar-fallback ${className}">${escapeHtml(getMemberName(memberId).slice(0, 1))}</span>`;
 }
 
+function applyTheme() {
+  const theme = ["pink", "light"].includes(themes[currentUserId])
+    ? themes[currentUserId]
+    : "light";
+  document.body.dataset.theme = theme;
+  document.querySelectorAll("button[data-theme]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.theme === theme);
+  });
+}
+
 function renderMyPage() {
   const memberId = currentUserId;
   const goal = getGoal(memberId);
@@ -2141,18 +2222,23 @@ function renderMyPage() {
         <div class="goal-progress"><span style="width:${progress}%"></span></div>
         <p>${planDeviation ? `预期完成 ${planDeviation.expected}% · 实际完成 ${planDeviation.actual}%` : "填写完整目标和打卡体重后显示计划偏离"}</p>
       </div>
-      <label class="goal-calorie-target">
+      <div class="goal-calorie-summary">
         <span>每日目标卡路里</span>
-        <strong>${calorieTarget ? `${calorieTarget} kcal` : "完善资料后自动计算"}</strong>
-      </label>
+        <strong>${goal.calorieTarget || calorieTarget || "—"}${goal.calorieTarget || calorieTarget ? " kcal" : ""}</strong>
+        <small>${getCalorieRecommendationLabel(memberId)}</small>
+      </div>
       <details class="goal-settings-details" ${goalDetailsOpen ? "open" : ""}>
         <summary>目标设置</summary>
         <div class="goal-fields">
-          <label>起始日期<input type="date" data-goal-field="startDate" data-member="${memberId}" value="${draft.startDate || ""}" /></label>
-          <label>起始体重 kg<input type="number" step="0.1" data-goal-field="startWeight" data-member="${memberId}" value="${draft.startWeight || ""}" /></label>
-          <label>目标达成日期<input type="date" data-goal-field="targetDate" data-member="${memberId}" value="${draft.targetDate || ""}" /></label>
-          <label>目标体重 kg<input type="number" step="0.1" data-goal-field="targetWeight" data-member="${memberId}" value="${draft.targetWeight || ""}" /></label>
+          <label><span class="field-label-text">起始日期</span><span class="date-input-shell"><input type="date" data-goal-field="startDate" data-member="${memberId}" value="${draft.startDate || ""}" /></span></label>
+          <label><span class="field-label-text">起始体重 kg</span><input type="number" step="0.1" data-goal-field="startWeight" data-member="${memberId}" value="${draft.startWeight || ""}" /></label>
+          <label><span class="field-label-text">目标达成日期</span><span class="date-input-shell"><input type="date" data-goal-field="targetDate" data-member="${memberId}" value="${draft.targetDate || ""}" /></span></label>
+          <label><span class="field-label-text">目标体重 kg</span><input type="number" step="0.1" data-goal-field="targetWeight" data-member="${memberId}" value="${draft.targetWeight || ""}" /></label>
         </div>
+        <label class="goal-calorie-target">
+          <span class="field-label-text">实际每日目标 kcal</span>
+          <input type="number" inputmode="numeric" min="0" step="50" data-goal-field="calorieTarget" data-member="${memberId}" value="${draft.calorieTarget || ""}" placeholder="${calorieTarget || ""}" />
+        </label>
         <button class="primary-button goal-save-button" id="saveGoalSettings" type="button">确认并收起</button>
       </details>
     </article>
@@ -2183,6 +2269,221 @@ function renderMyPage() {
       `;
 
   updateOverallDeviation();
+  applyTheme();
+  renderSexSpecificSection();
+}
+
+function renderSexSpecificSection() {
+  const profile = getProfileDetails(currentUserId);
+  const title = document.querySelector("#sexSpecificTitle");
+  const subtitle = document.querySelector("#sexSpecificSubtitle");
+  const content = document.querySelector("#sexSpecificContent");
+
+  if (profile.sex === "female") {
+    title.textContent = "生理期记录";
+    subtitle.textContent = "仅自己可见";
+    const records = periodRecords
+      .filter((entry) => entry.memberId === currentUserId)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const ascendingRecords = records.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const cycleLengths = ascendingRecords
+      .slice(1)
+      .map((entry, index) =>
+        dayDifference(
+          parseLocalDate(ascendingRecords[index].date),
+          parseLocalDate(entry.date)
+        )
+      )
+      .filter((days) => days > 0 && days < 120);
+    const averageCycle = cycleLengths.length
+      ? Math.round(cycleLengths.reduce((sum, days) => sum + days, 0) / cycleLengths.length)
+      : 0;
+    const durations = records
+      .filter((entry) => entry.endDate)
+      .map((entry) => dayDifference(parseLocalDate(entry.date), parseLocalDate(entry.endDate)) + 1)
+      .filter((days) => days > 0);
+    const averageDuration = durations.length
+      ? Math.round(durations.reduce((sum, days) => sum + days, 0) / durations.length)
+      : 0;
+    content.innerHTML = `
+      <details class="health-record-entry">
+        <summary><span><strong>记录本次生理期</strong><small>点击展开填写</small></span></summary>
+        <form class="health-record-form" id="periodRecordForm">
+          <div class="form-two-column">
+            <div>
+              <label class="field-label" for="periodStartDate">开始日期</label>
+              <div class="date-input-shell">
+                <input class="field-control" id="periodStartDate" name="date" type="date" value="${isoToday()}" required />
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="periodEndDate">结束日期</label>
+              <div class="date-input-shell">
+                <input class="field-control" id="periodEndDate" name="endDate" type="date" />
+              </div>
+            </div>
+          </div>
+          <div class="form-two-column">
+            <div>
+              <label class="field-label" for="periodFlow">流量</label>
+              <select class="field-control" id="periodFlow" name="flow">
+                <option>少</option><option selected>中</option><option>多</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="periodSymptoms">症状</label>
+              <input class="field-control" id="periodSymptoms" name="symptoms" placeholder="腹痛、头痛、疲劳等" />
+            </div>
+          </div>
+          <div class="form-section">
+            <label class="field-label" for="periodNote">备注</label>
+            <input class="field-control" id="periodNote" name="note" placeholder="可选" />
+          </div>
+          <button class="primary-button" type="submit">保存生理期记录</button>
+        </form>
+      </details>
+      <details class="health-history">
+        <summary>历史记录（${records.length}）</summary>
+        <div class="health-record-list">
+          ${records.length ? records
+            .map(
+              (entry) => `<div class="health-record-item">
+                <strong>${entry.date}${entry.endDate ? ` 至 ${entry.endDate}` : ""} · 流量${entry.flow}</strong>
+                <span>${entry.symptoms || "无特别症状"}${entry.note ? ` · ${entry.note}` : ""}</span>
+                <button type="button" data-delete-period="${entry.id}">删除</button>
+              </div>`
+            )
+            .join("") : `<p class="empty-card">还没有生理期记录</p>`}
+        </div>
+      </details>
+      <details class="health-history period-analysis-details">
+        <summary>数据分析</summary>
+        <div class="period-analysis-summary">
+          <div><span>平均周期</span><strong>${averageCycle || "—"} 天</strong></div>
+          <div><span>平均经期</span><strong>${averageDuration || "—"} 天</strong></div>
+          <div><span>记录次数</span><strong>${records.length} 次</strong></div>
+        </div>
+        ${
+          cycleLengths.length
+            ? `<div class="cycle-chart">${cycleLengths
+                .map(
+                  (days, index) =>
+                    `<div><span style="height:${Math.max(12, Math.min(100, (days / Math.max(...cycleLengths)) * 100))}%"></span><small>第${index + 1}次</small><em>${days}天</em></div>`
+                )
+                .join("")}</div>
+               <p class="panel-note">周期按相邻记录的开始日期计算，仅用于个人趋势观察，不用于诊断。</p>`
+            : `<p class="empty-card">至少记录两次月经开始日期后显示周期分析</p>`
+        }
+      </details>
+    `;
+    return;
+  }
+
+  title.textContent = "训练记录";
+  subtitle.textContent = "仅自己可见";
+  const records = trainingHistory
+    .filter((entry) => entry.memberId === currentUserId)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const trainingTypes = [...new Set(records.map((entry) => entry.type).filter(Boolean))];
+  const analysisType = trainingTypes[0] || "";
+  content.innerHTML = `
+    <details class="health-record-entry">
+      <summary><span><strong>记录本次训练</strong><small>点击展开填写</small></span></summary>
+      <form class="health-record-form" id="trainingHistoryForm">
+        <div class="form-two-column">
+          <div>
+            <label class="field-label" for="historyTrainingDate">训练日期</label>
+            <div class="date-input-shell">
+              <input class="field-control" id="historyTrainingDate" name="date" type="date" value="${isoToday()}" required />
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="historyTrainingType">训练类型</label>
+            <input class="field-control" id="historyTrainingType" name="type" maxlength="30" placeholder="自行填写，例如：胸推" required />
+          </div>
+        </div>
+        <div class="lift-weight-grid">
+          <label><span class="field-label-text">重量 kg</span><input class="field-control" name="weight" type="number" min="0" step="0.5" required /></label>
+        </div>
+        <button class="primary-button" type="submit">保存训练记录</button>
+      </form>
+    </details>
+    <details class="health-history">
+      <summary>训练历史（${records.length}）</summary>
+      <div class="health-record-list">
+        ${records.length ? records
+          .map(
+            (entry) => `<div class="health-record-item">
+              <strong>${entry.date} · ${escapeHtml(entry.type)}</strong>
+              <span>重量：${getTrainingEntryWeight(entry) ? `${getTrainingEntryWeight(entry)} kg` : "未填写"}</span>
+              <button type="button" data-delete-training-history="${entry.id}">删除</button>
+            </div>`
+          )
+          .join("") : `<p class="empty-card">还没有训练记录</p>`}
+      </div>
+    </details>
+    <details class="health-history training-analysis-details">
+      <summary>图表数据分析</summary>
+      ${
+        trainingTypes.length
+          ? `<label class="field-label" for="trainingAnalysisType">选择训练类型</label>
+             <select class="field-control" id="trainingAnalysisType" data-training-analysis-type>
+               ${trainingTypes.map((type) => `<option value="${escapeHtml(type)}">${escapeHtml(type)}</option>`).join("")}
+             </select>
+             <div class="training-analysis-content" data-training-analysis-content></div>`
+          : `<p class="empty-card">保存至少一条训练记录后显示分析</p>`
+      }
+    </details>
+  `;
+  if (analysisType) renderTrainingAnalysis(records, analysisType);
+}
+
+function renderTrainingAnalysis(records, trainingType) {
+  const container = document.querySelector("[data-training-analysis-content]");
+  if (!container) return;
+  const filtered = records
+    .filter((entry) => entry.type === trainingType)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!filtered.length) {
+    container.innerHTML = `<p class="empty-card">该训练类型暂无重量数据</p>`;
+    return;
+  }
+  const allWeights = filtered
+    .map(getTrainingEntryWeight)
+    .filter((value) => value > 0);
+  const maxWeight = Math.max(1, ...allWeights);
+  const latestWeight = getTrainingEntryWeight(filtered.at(-1));
+  const average =
+    allWeights.length
+      ? Math.round((allWeights.reduce((sum, value) => sum + value, 0) / allWeights.length) * 10) / 10
+      : 0;
+
+  container.innerHTML = `
+    <div class="training-analysis-summary">
+      <div><span>训练次数</span><strong>${filtered.length}</strong></div>
+      <div><span>最新重量</span><strong>${latestWeight || "—"} kg</strong></div>
+      <div><span>平均重量</span><strong>${average || "—"} kg</strong></div>
+    </div>
+    <div class="training-chart">
+      ${filtered
+        .map((entry) => {
+          const weight = getTrainingEntryWeight(entry);
+          const height = weight > 0 ? Math.max(8, (weight / maxWeight) * 100) : 0;
+          return `<div class="training-chart-column">
+            <div class="training-bars">
+              <span style="height:${height}%" title="重量：${weight || "未填"} kg"></span>
+            </div>
+            <small>${formatDateShort(entry.date)}</small>
+          </div>`;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+function getTrainingEntryWeight(entry) {
+  if (!entry) return 0;
+  return Number(entry.weight || entry.weight1 || 0);
 }
 
 function getOverallDeviation() {
@@ -2204,7 +2505,8 @@ function updateGoalCardProgress(memberId) {
 }
 
 function saveGoalDraft() {
-  const draft = goalDrafts[currentUserId] || getGoal(currentUserId);
+  const previousGoal = getGoal(currentUserId);
+  const draft = goalDrafts[currentUserId] || previousGoal;
   if (
     !draft.startDate ||
     !draft.startWeight ||
@@ -2218,16 +2520,39 @@ function saveGoalDraft() {
     showToast("目标日期必须晚于起始日期");
     return;
   }
-  goals[currentUserId] = {
-    ...getGoal(currentUserId),
+  const nextGoal = {
+    ...previousGoal,
     ...draft,
     types: ["weight"]
   };
+  const previousRecommendation = calculateCalorieTarget(currentUserId, previousGoal);
+  const recommendation = calculateCalorieTarget(currentUserId, nextGoal);
+  const followsRecommendation =
+    !Number(previousGoal.calorieTarget) ||
+    Number(previousGoal.calorieTarget) === previousRecommendation ||
+    Number(previousGoal.calorieTarget) === Number(previousGoal.recommendedCalorieTarget);
+  if (followsRecommendation && recommendation) {
+    nextGoal.calorieTarget = recommendation;
+  }
+  nextGoal.recommendedCalorieTarget = recommendation;
+  goals[currentUserId] = nextGoal;
   saveObject(STORAGE.goals, goals);
   delete goalDrafts[currentUserId];
   renderMyPage();
   renderNextWeekPreview();
   showToast("目标已保存");
+}
+
+function refreshGoalRecommendation(memberId) {
+  if (memberId !== currentUserId) return;
+  const draft = goalDrafts[memberId] || getGoal(memberId);
+  const recommendation = calculateCalorieTarget(memberId, draft);
+  const summary = document.querySelector(".goal-calorie-summary small");
+  const calorieInput = document.querySelector('[data-goal-field="calorieTarget"]');
+  if (summary) {
+    summary.textContent = getCalorieRecommendationLabel(memberId, draft);
+  }
+  if (calorieInput) calorieInput.placeholder = recommendation || "";
 }
 
 function updateOverallDeviation() {
@@ -2262,7 +2587,7 @@ function openLogDialog() {
     <em>当前：${currentWeight || "尚未记录"} kg</em>
   `;
   document.querySelector("#calorieTarget").value =
-    calculateCalorieTarget(currentUserId) || latest?.calorieTarget || "";
+    goal.calorieTarget || calculateCalorieTarget(currentUserId) || latest?.calorieTarget || "";
   document.querySelector("#calorieIntake").value = latest?.calories || "";
   document.querySelector("#checkinWeight").value = latest?.weight || "";
   document.querySelector("#hungerRange").value = "3";
@@ -2284,20 +2609,6 @@ function updateCalorieProgress() {
   const bar = document.querySelector("#calorieProgressBar");
   bar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
   bar.classList.toggle("over", percent > 100);
-}
-
-function saveTodayNote() {
-  const value = document.querySelector("#todayNoteInput").value.trim();
-  const date = isoToday();
-  dailyNotes[currentUserId] ||= {};
-  if (value) {
-    dailyNotes[currentUserId][date] = value;
-  } else {
-    delete dailyNotes[currentUserId][date];
-  }
-  saveObject(STORAGE.dailyNotes, dailyNotes);
-  renderToday();
-  showToast("今日备注已保存");
 }
 
 function formatRelativeTime(timestamp) {
@@ -2390,13 +2701,13 @@ function renderActiveEmergency() {
       ${
         active.completed
           ? `<div class="emergency-done">已完成${active.completionNote ? `：${escapeHtml(active.completionNote)}` : ""}</div>`
-          : `<div class="emergency-update-form">
-               <input type="text" maxlength="100" placeholder="补充进度或备注" data-emergency-update="${active.id}" />
-               <button type="button" data-add-emergency-update="${active.id}">补充</button>
+          : `<div class="emergency-action-row">
+               <input class="emergency-action-input" type="text" maxlength="100" placeholder="补充进度或备注" data-emergency-update="${active.id}" />
+               <button class="emergency-action-button update" type="button" data-add-emergency-update="${active.id}">补充</button>
              </div>
-             <div class="emergency-complete-row">
-               <input type="text" maxlength="80" placeholder="完成后备注，可选" data-emergency-note="${active.id}" />
-               <button type="button" data-complete-emergency="${active.id}">完成</button>
+             <div class="emergency-action-row">
+               <input class="emergency-action-input" type="text" maxlength="80" placeholder="完成后备注，可选" data-emergency-note="${active.id}" />
+               <button class="emergency-action-button complete" type="button" data-complete-emergency="${active.id}">完成</button>
              </div>`
       }
     </article>
@@ -2491,6 +2802,7 @@ function completeEmergency(id) {
 
 function switchScreen(screen) {
   currentScreen = screen;
+  if (screen === "home") renderToday();
   document.querySelectorAll(".screen").forEach((section) => {
     section.classList.toggle("active", section.dataset.screen === screen);
   });
@@ -2575,6 +2887,14 @@ function handleLogSubmit(event) {
 }
 
 document.addEventListener("click", (event) => {
+  const themeButton = event.target.closest("button[data-theme]");
+  if (themeButton) {
+    themes[currentUserId] = themeButton.dataset.theme;
+    saveObject(STORAGE.themes, themes);
+    applyTheme();
+    return;
+  }
+
   const jumpButton = event.target.closest("[data-jump]");
   if (jumpButton) {
     switchScreen(jumpButton.dataset.jump);
@@ -2660,6 +2980,67 @@ document.addEventListener("click", (event) => {
   if (deleteEmergencyButton) {
     deleteEmergency(deleteEmergencyButton.dataset.deleteEmergency);
   }
+
+  const deletePeriodButton = event.target.closest("[data-delete-period]");
+  if (deletePeriodButton) {
+    periodRecords = periodRecords.filter(
+      (entry) => entry.id !== deletePeriodButton.dataset.deletePeriod
+    );
+    saveArray(STORAGE.periodRecords, periodRecords);
+    renderMyPage();
+    return;
+  }
+
+  const deleteTrainingHistoryButton = event.target.closest("[data-delete-training-history]");
+  if (deleteTrainingHistoryButton) {
+    trainingHistory = trainingHistory.filter(
+      (entry) => entry.id !== deleteTrainingHistoryButton.dataset.deleteTrainingHistory
+    );
+    saveArray(STORAGE.trainingHistory, trainingHistory);
+    renderMyPage();
+  }
+});
+
+document.addEventListener("submit", (event) => {
+  if (event.target.id === "periodRecordForm") {
+    event.preventDefault();
+    const data = new FormData(event.target);
+    const date = data.get("date");
+    const endDate = data.get("endDate");
+    if (endDate && endDate < date) {
+      showToast("结束日期不能早于开始日期");
+      return;
+    }
+    periodRecords.push({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      memberId: currentUserId,
+      date,
+      endDate,
+      flow: data.get("flow"),
+      symptoms: String(data.get("symptoms") || "").trim(),
+      note: String(data.get("note") || "").trim(),
+      createdAt: Date.now()
+    });
+    saveArray(STORAGE.periodRecords, periodRecords);
+    renderMyPage();
+    showToast("生理期记录已保存");
+  }
+
+  if (event.target.id === "trainingHistoryForm") {
+    event.preventDefault();
+    const data = new FormData(event.target);
+    trainingHistory.push({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      memberId: currentUserId,
+      date: data.get("date"),
+      type: data.get("type"),
+      weight: Number(data.get("weight")) || 0,
+      createdAt: Date.now()
+    });
+    saveArray(STORAGE.trainingHistory, trainingHistory);
+    renderMyPage();
+    showToast("训练记录已保存");
+  }
 });
 
 document.addEventListener("input", (event) => {
@@ -2668,6 +3049,7 @@ document.addEventListener("input", (event) => {
     const field = event.target.dataset.goalField;
     goalDrafts[memberId] ||= { ...getGoal(memberId) };
     goalDrafts[memberId][field] = event.target.value;
+    refreshGoalRecommendation(memberId);
     return;
   }
 
@@ -2676,6 +3058,12 @@ document.addEventListener("input", (event) => {
     profileDetails[currentUserId][event.target.dataset.profileDetail] = event.target.value;
     saveObject(STORAGE.profileDetails, profileDetails);
     renderMyPage();
+    return;
+  }
+
+  if (event.target.matches("[data-training-analysis-type]")) {
+    const records = trainingHistory.filter((entry) => entry.memberId === currentUserId);
+    renderTrainingAnalysis(records, event.target.value);
     return;
   }
 
@@ -2738,10 +3126,9 @@ document.addEventListener("change", (event) => {
   if (event.target.matches("[data-goal-field]")) {
     const memberId = event.target.dataset.member;
     const field = event.target.dataset.goalField;
-    goals[memberId] ||= {};
-    goals[memberId][field] = event.target.value;
-    saveObject(STORAGE.goals, goals);
-    renderMyPage();
+    goalDrafts[memberId] ||= { ...getGoal(memberId) };
+    goalDrafts[memberId][field] = event.target.value;
+    refreshGoalRecommendation(memberId);
     return;
   }
 
@@ -2825,7 +3212,6 @@ document.querySelector("#logDialog").addEventListener("click", (event) => {
   if (event.target === event.currentTarget) event.currentTarget.close();
 });
 document.querySelector("#logForm").addEventListener("submit", handleLogSubmit);
-document.querySelector("#saveTodayNote").addEventListener("click", saveTodayNote);
 document.querySelector("#openEmergencyDialog").addEventListener("click", openEmergencyDialog);
 document.querySelector("#cancelEmergencyDialog").addEventListener("click", () => {
   document.querySelector("#emergencyDialog").close();
@@ -2887,4 +3273,7 @@ window.addEventListener("storage", (event) => {
   }
 });
 
-window.setInterval(renderActiveEmergency, 60000);
+window.setInterval(() => {
+  renderActiveEmergency();
+  if (currentScreen === "home" && currentAccount) renderToday();
+}, 60000);

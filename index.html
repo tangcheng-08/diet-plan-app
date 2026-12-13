@@ -6,25 +6,24 @@
     <meta name="theme-color" content="#174f43" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="饮食计划" />
+    <meta name="apple-mobile-web-app-title" content="小猪养成日记" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="color-scheme" content="light" />
     <meta
       name="description"
-      content="长期健康饮食执行应用，包含每周菜单、外餐计划、训练调整、采购清单和每日打卡。"
+      content="小猪养成日记，包含每周菜单、外餐计划、训练调整、采购清单和每日打卡。"
     />
-    <title>长期饮食计划</title>
+    <title>小猪养成日记</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=42" />
   </head>
   <body>
     <section class="auth-screen" id="authScreen">
       <div class="auth-card">
         <p class="eyebrow">PERSONAL NUTRITION</p>
-        <h1>登录饮食计划</h1>
-        <p>每个账号拥有独立的打卡、训练、目标和菜单偏好。</p>
+        <h1>小猪养成日记</h1>
 
         <div class="auth-switch">
           <button class="auth-tab active" id="showLogin" type="button">登录</button>
@@ -115,13 +114,10 @@
               <summary>操作指南</summary>
               <div id="todayGuideContent"></div>
               <div class="today-feedback" id="todayFeedbackContext"></div>
-              <div class="today-note-editor">
-                <label for="todayNoteInput">偏离与备注</label>
-                <div>
-                  <input id="todayNoteInput" type="text" maxlength="100" placeholder="记录今天的偏离、外餐或身体感受" />
-                  <button id="saveTodayNote" type="button">保存</button>
-                </div>
-              </div>
+            </details>
+            <details class="today-full-menu" id="todayFullMenu">
+              <summary>今日完整菜单</summary>
+              <div id="todayFullMenuContent"></div>
             </details>
           </article>
 
@@ -202,7 +198,7 @@
                 <p class="eyebrow">SNACK</p>
                 <h2>训练加餐</h2>
               </div>
-              <span>明日计划</span>
+              <span>根据今日训练</span>
             </div>
             <div id="todaySnackContent"></div>
           </section>
@@ -319,6 +315,13 @@
             </div>
             <p class="current-user-hint" id="accountInfo"></p>
             <div class="profile-list" id="profileList"></div>
+            <div class="appearance-section">
+              <span>主题色</span>
+              <div class="theme-options">
+                <button type="button" data-theme="pink">粉色</button>
+                <button type="button" data-theme="light" class="active">浅色</button>
+              </div>
+            </div>
           </section>
 
           <section class="my-card">
@@ -341,6 +344,17 @@
               <strong id="overallDeviation">0%</strong>
             </div>
             <p id="overallDeviationDetail">根据本周餐次与采购执行计算。</p>
+          </section>
+
+          <section class="my-card sex-specific-card">
+            <div class="my-card-heading">
+              <div>
+                <p class="eyebrow">HEALTH LOG</p>
+                <h2 id="sexSpecificTitle">个人记录</h2>
+              </div>
+              <span id="sexSpecificSubtitle"></span>
+            </div>
+            <div id="sexSpecificContent"></div>
           </section>
         </section>
       </main>
@@ -395,7 +409,9 @@
       <form id="outsideForm">
         <div class="form-section">
           <label class="field-label" for="outsideDate">日期</label>
-          <input class="field-control" id="outsideDate" name="date" type="date" required />
+          <div class="date-input-shell">
+            <input class="field-control" id="outsideDate" name="date" type="date" required />
+          </div>
         </div>
         <div class="form-section">
           <label class="field-label" for="outsideMeal">哪一餐</label>
@@ -467,7 +483,7 @@
           </div>
           <div class="form-two-column">
             <div>
-              <label class="field-label" for="calorieTarget">自动目标 kcal</label>
+              <label class="field-label" for="calorieTarget">目标 kcal</label>
               <input class="field-control" id="calorieTarget" name="calorieTarget" type="number" inputmode="numeric" min="0" step="50" placeholder="完善资料后自动计算" readonly />
             </div>
             <div>
@@ -508,6 +524,6 @@
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="app.js"></script>
+    <script src="app.js?v=42"></script>
   </body>
 </html>
