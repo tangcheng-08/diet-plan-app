@@ -1,4 +1,4 @@
-const CACHE_NAME = "diet-mobile-app-v10";
+const CACHE_NAME = "diet-mobile-app-v30";
 const APP_SHELL = [
   "./",
   "./index.html",
