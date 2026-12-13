@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#174f43" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="饮食计划" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="长期健康饮食执行应用，包含每周菜单、外餐计划、训练调整、采购清单和每日打卡。"
+    />
+    <title>长期饮食计划</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="header-metrics">
+          <div class="header-date">
+            <strong id="topDate">日期</strong>
+            <span id="topWeekday">星期</span>
+          </div>
+          <div class="header-stat">
+            <span>已执行</span>
+            <strong id="planDuration">1 天</strong>
+          </div>
+          <div class="header-stat">
+            <span>昨日完成</span>
+            <strong id="yesterdayProgress">未记录</strong>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="install-top" id="installTopButton" type="button">安装</button>
+        </div>
+      </header>
+
+      <aside class="install-banner" id="installBanner" hidden>
+        <div class="install-banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v11M8 10l4 4 4-4M5 18v2h14v-2" />
+          </svg>
+        </div>
+        <div class="install-banner-copy">
+          <strong>安装到手机</strong>
+          <span id="installBannerText">添加到主屏幕，像 App 一样打开</span>
+        </div>
+        <button class="install-action" id="installActionButton" type="button">安装</button>
+        <button class="install-close" id="dismissInstall" type="button" aria-label="关闭安装提示">×</button>
+      </aside>
+
+      <main>
+        <section class="screen active" id="screen-home" data-screen="home">
+          <article class="hero-card">
+            <div class="hero-copy">
+              <p class="eyebrow">LONG-TERM HEALTH PLAN</p>
+              <h1 id="homeTitle">本周计划</h1>
+              <p id="homeSubtitle">长期执行中 · 菜单随反馈调整</p>
+            </div>
+            <div class="hero-progress">
+              <div class="hero-progress-top">
+                <span id="progressLabel">执行进度</span>
+                <strong id="progressValue">本周</strong>
+              </div>
+              <div class="progress-track">
+                <span id="heroProgressBar"></span>
+              </div>
+              <p id="nextMealText">下一餐：08:00 早餐</p>
+            </div>
+          </article>
+
+          <section class="control-grid">
+            <article class="control-card">
+              <div class="control-heading">
+                <span class="quick-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12" />
+                  </svg>
+                </span>
+                <div>
+                  <p class="eyebrow">TRAINING</p>
+                  <h2>今天训练吗</h2>
+                </div>
+              </div>
+              <div class="member-tabs-row">
+                <div class="member-tabs" id="trainingMemberTabs" role="group" aria-label="选择成员"></div>
+                <button class="edit-members" id="openMemberDialog" type="button">改名</button>
+              </div>
+              <div class="training-options">
+                <button type="button" data-training-type="strength">
+                  <strong>力量</strong>
+                  <span>增加训练前后主食</span>
+                </button>
+                <button type="button" data-training-type="cardio">
+                  <strong>有氧</strong>
+                  <span>按时间和出汗补水</span>
+                </button>
+                <button type="button" data-training-type="rest">
+                  <strong>休息</strong>
+                  <span>按标准份量执行</span>
+                </button>
+              </div>
+              <p class="training-advice" id="trainingAdvice">选择成员和训练类型后，菜单会实时调整。</p>
+            </article>
+
+            <article class="control-card outside-card">
+              <div class="control-heading">
+                <span class="quick-icon orange" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 4h16v16H4zM8 4v3M16 4v3M4 10h16M8 14h3M13 14h3M8 17h3" />
+                  </svg>
+                </span>
+                <div>
+                  <p class="eyebrow">OUTSIDE MEAL</p>
+                  <h2>外餐计划</h2>
+                </div>
+                <button class="add-outside" id="openOutsideDialog" type="button">＋ 添加</button>
+              </div>
+              <div class="outside-summary">
+                <span>本周已计划</span>
+                <strong id="outsideWeekCount">0 次</strong>
+              </div>
+              <div class="outside-list" id="outsideMealList"></div>
+            </article>
+          </section>
+
+          <section class="quick-grid compact-quick-grid">
+            <article class="quick-card">
+              <span class="quick-icon orange" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 12h16M12 4v16M7 7l10 10M17 7 7 17" />
+                </svg>
+              </span>
+              <h2>今日备餐</h2>
+              <p id="homePrepText">按菜单提前准备当天食材。</p>
+              <button class="inline-link" type="button" data-jump="menu">查看步骤</button>
+            </article>
+            <article class="quick-card">
+              <span class="quick-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M5 4h14v16H5zM8 9h8M8 13h5M8 17h3" />
+                </svg>
+              </span>
+              <h2>完成今天的记录</h2>
+              <p>记录餐次、饥饿、精力和训练情况。</p>
+              <button class="inline-link" type="button" data-jump="log">去打卡</button>
+            </article>
+          </section>
+
+          <section class="section-block">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">TODAY TO DO</p>
+                <h2>今日 To Do</h2>
+              </div>
+            </div>
+            <div class="checklist-card">
+              <label class="simple-check">
+                <input type="checkbox" data-prep-check="1" />
+                <span class="check-ui" aria-hidden="true"></span>
+                <span>查看今日菜单</span>
+              </label>
+              <label class="simple-check">
+                <input type="checkbox" data-prep-check="2" />
+                <span class="check-ui" aria-hidden="true"></span>
+                <span>早餐按计划完成</span>
+              </label>
+              <label class="simple-check">
+                <input type="checkbox" data-prep-check="3" />
+                <span class="check-ui" aria-hidden="true"></span>
+                <span>确认今天的训练安排</span>
+              </label>
+              <label class="simple-check">
+                <input type="checkbox" data-prep-check="4" />
+                <span class="check-ui" aria-hidden="true"></span>
+                <span>午餐和晚餐按计划准备</span>
+              </label>
+              <label class="simple-check">
+                <input type="checkbox" data-prep-check="5" />
+                <span class="check-ui" aria-hidden="true"></span>
+                <span>有外餐就提前加入计划</span>
+              </label>
+              <label class="simple-check">
+                <input type="checkbox" data-prep-check="6" />
+                <span class="check-ui" aria-hidden="true"></span>
+                <span>完成今天的打卡记录</span>
+              </label>
+            </div>
+          </section>
+        </section>
+
+        <section class="screen" id="screen-menu" data-screen="menu">
+          <div class="page-heading">
+            <p class="eyebrow" id="menuWeekEyebrow">THIS WEEK</p>
+            <h1 id="menuWeekTitle">本周菜单</h1>
+            <p id="menuWeekDescription">菜单按周滚动，并参考菜品反馈自动替换。</p>
+          </div>
+
+          <div class="dynamic-adjustment" id="menuTrainingAdjustment" hidden></div>
+
+          <div class="day-tabs" id="dayTabs" role="tablist" aria-label="选择日期"></div>
+
+          <article class="menu-day-card">
+            <header class="menu-day-header">
+              <div>
+                <span id="menuDayNumber">第 1 天</span>
+                <h2 id="menuDayTitle">星期一</h2>
+              </div>
+              <span class="date-chip" id="menuDayDate">12 月 14 日</span>
+            </header>
+            <div id="menuMeals"></div>
+          </article>
+
+          <details class="info-panel" open>
+            <summary>今日备餐</summary>
+            <div id="menuPrep"></div>
+          </details>
+
+          <details class="info-panel">
+            <summary>替换建议</summary>
+            <div id="menuSwaps"></div>
+          </details>
+
+          <details class="info-panel">
+            <summary>双人份量参考</summary>
+            <div class="portion-table">
+              <div class="portion-row header">
+                <span>食物</span><span id="portionMemberAName">成员 1</span><span id="portionMemberBName">成员 2</span>
+              </div>
+              <div class="portion-row">
+                <span>肉、鱼、虾</span><strong>150–180 g</strong><strong>100–130 g</strong>
+              </div>
+              <div class="portion-row">
+                <span>豆腐</span><strong>250–300 g</strong><strong>180–220 g</strong>
+              </div>
+              <div class="portion-row">
+                <span>熟主食</span><strong>180–220 g</strong><strong>120–160 g</strong>
+              </div>
+              <div class="portion-row">
+                <span>蔬菜</span><strong>250–300 g</strong><strong>200–250 g</strong>
+              </div>
+              <div class="portion-row">
+                <span>坚果</span><strong>10–15 g</strong><strong>8–12 g</strong>
+              </div>
+            </div>
+            <p class="panel-note">训练日可增加约 100–150 g 熟主食，或等量的水果、奶类和燕麦组合。</p>
+          </details>
+
+          <details class="info-panel">
+            <summary>训练日执行规则</summary>
+            <ul class="clean-list">
+              <li>早餐前训练：先吃半根到一根香蕉，训练后正常吃 08:00 早餐。</li>
+              <li>下午训练：12:30 正常吃午餐，16:00 左右按饥饿加香蕉、酸奶或少量燕麦。</li>
+              <li>晚餐后训练：18:30 正常吃晚餐，训练后饥饿时补充牛奶、豆浆或水果。</li>
+              <li>训练选择会保存到当天，并在首页和菜单页实时生成加餐建议。</li>
+            </ul>
+          </details>
+        </section>
+
+        <section class="screen" id="screen-shopping" data-screen="shopping">
+          <div class="page-heading">
+            <p class="eyebrow">SHOPPING</p>
+            <h1>本周采购</h1>
+            <p id="shoppingWeekDescription">按本周实际菜单和家庭用量采购。</p>
+          </div>
+
+          <div class="shopping-summary">
+            <div>
+              <span>已准备</span>
+              <strong id="shoppingCount">0 / 0</strong>
+            </div>
+            <div class="progress-track light">
+              <span id="shoppingProgressBar"></span>
+            </div>
+            <button class="small-button" id="resetShopping" type="button">清空勾选</button>
+          </div>
+
+          <div id="shoppingGroups"></div>
+        </section>
+
+        <section class="screen" id="screen-log" data-screen="log">
+          <div class="page-heading">
+            <p class="eyebrow">DAILY LOG</p>
+            <h1>每日打卡</h1>
+            <p>每天用半分钟记录执行、饥饿、精力和消化情况。</p>
+          </div>
+
+          <form class="log-form" id="logForm">
+            <div class="form-section">
+              <label class="field-label" for="logDate">日期</label>
+              <input class="field-control" id="logDate" name="date" type="date" required />
+            </div>
+
+            <fieldset class="person-switch">
+              <legend>记录人</legend>
+              <label>
+                <input type="radio" name="person" value="a" checked />
+                <span id="logMemberAName">成员 1</span>
+              </label>
+              <label>
+                <input type="radio" name="person" value="b" />
+                <span id="logMemberBName">成员 2</span>
+              </label>
+            </fieldset>
+
+            <fieldset class="meal-checks">
+              <legend>餐次完成</legend>
+              <label><input type="checkbox" name="meals" value="早餐" /><span>早餐</span></label>
+              <label><input type="checkbox" name="meals" value="午餐" /><span>午餐</span></label>
+              <label><input type="checkbox" name="meals" value="晚餐" /><span>晚餐</span></label>
+              <label><input type="checkbox" name="meals" value="加餐" /><span>加餐</span></label>
+            </fieldset>
+
+            <div class="range-grid">
+              <div>
+                <label class="field-label" for="hungerRange">饥饿感 <output id="hungerValue">3</output>/5</label>
+                <input id="hungerRange" name="hunger" type="range" min="1" max="5" value="3" />
+              </div>
+              <div>
+                <label class="field-label" for="energyRange">精力 <output id="energyValue">3</output>/5</label>
+                <input id="energyRange" name="energy" type="range" min="1" max="5" value="3" />
+              </div>
+            </div>
+
+            <div class="form-two-column">
+              <div>
+                <label class="field-label" for="digestion">消化</label>
+                <select class="field-control" id="digestion" name="digestion">
+                  <option>正常</option>
+                  <option>胀</option>
+                  <option>稀</option>
+                  <option>便秘</option>
+                  <option>其他</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="training">训练</label>
+                <input class="field-control" id="training" name="training" type="text" placeholder="例如：力量、有氧、瑜伽" />
+              </div>
+            </div>
+
+            <div class="form-two-column">
+              <div>
+                <label class="field-label" for="water">饮水 ml</label>
+                <input class="field-control" id="water" name="water" type="number" inputmode="numeric" min="0" step="100" placeholder="1800" />
+              </div>
+              <div>
+                <label class="field-label" for="sleep">睡眠 h</label>
+                <input class="field-control" id="sleep" name="sleep" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="7.5" />
+              </div>
+            </div>
+
+            <div class="form-section">
+              <label class="field-label" for="notes">偏离与备注</label>
+              <textarea class="field-control" id="notes" name="notes" rows="3" placeholder="例如：午餐外食、晚上训练、特别饥饿"></textarea>
+            </div>
+
+            <button class="primary-button" type="submit">保存今日记录</button>
+          </form>
+
+          <div class="section-heading log-heading">
+            <div>
+              <p class="eyebrow">RECENT</p>
+              <h2>最近记录</h2>
+            </div>
+            <button class="text-button" id="shareLogs" type="button">导出记录</button>
+          </div>
+          <div class="log-list" id="logList"></div>
+        </section>
+
+        <section class="screen" id="screen-plan" data-screen="plan">
+          <div class="page-heading">
+            <p class="eyebrow">LONG-TERM</p>
+            <h1>长期计划</h1>
+            <p>长期维护，每周根据训练、外餐和菜品反馈滚动更新。</p>
+          </div>
+
+          <div class="plan-status-card">
+            <div class="plan-status-copy">
+              <span>当前阶段</span>
+              <h2 id="currentPhase">长期执行</h2>
+              <p id="currentPhaseDescription">按本周执行情况持续调整，不设结束日期。</p>
+            </div>
+            <div class="plan-progress-number" id="planProgressNumber">长期</div>
+          </div>
+
+          <div class="phase-list" id="phaseList"></div>
+
+          <section class="plan-card">
+            <h2>菜单如何长期更新</h2>
+            <ul class="clean-list">
+              <li>每周一自动切换到新一周，菜品顺序随周次滚动。</li>
+              <li>当天选择力量或有氧后，首页和菜单立即显示相应加餐调整。</li>
+              <li>外餐提前加入计划，并标记到对应日期和餐次。</li>
+              <li>“太麻烦”优先替换为简单做法；“不太想吃”优先换成同类菜。</li>
+              <li>每周只根据反馈调整 1–2 个关键问题，其他结构保持稳定。</li>
+            </ul>
+          </section>
+
+          <section class="plan-card member-settings">
+            <h2>成员名称</h2>
+            <p>名称会同步到打卡、训练和外餐计划。</p>
+            <div class="form-two-column member-inputs">
+              <div>
+                <label class="field-label" for="memberANameInput">成员 1</label>
+                <input class="field-control" id="memberANameInput" type="text" maxlength="12" value="我" />
+              </div>
+              <div>
+                <label class="field-label" for="memberBNameInput">成员 2</label>
+                <input class="field-control" id="memberBNameInput" type="text" maxlength="12" value="女朋友" />
+              </div>
+            </div>
+            <button class="primary-button settings-save" id="saveMemberNames" type="button">保存名称</button>
+          </section>
+
+          <section class="plan-card">
+            <h2>每周节奏</h2>
+            <ul class="clean-list">
+              <li>每周安排 2–4 次鱼类。</li>
+              <li>每天安排 1–2 份水果。</li>
+              <li>每天有奶类或豆制品。</li>
+              <li>坚果以一小把为参考。</li>
+              <li>不因有氧训练取消晚餐主食。</li>
+            </ul>
+          </section>
+
+          <section class="plan-card">
+            <h2>每周复盘标准</h2>
+            <ul class="clean-list">
+              <li>至少 5 天按计划完成三餐。</li>
+              <li>每顿有明确蛋白质来源。</li>
+              <li>午晚餐有蔬菜。</li>
+              <li>至少 2 次鱼或虾。</li>
+              <li>力量训练正常完成，没有明显异常饥饿或训练无力。</li>
+              <li>记录外餐安排，并把“太麻烦”或“不太想吃”的菜品反馈出来。</li>
+            </ul>
+          </section>
+
+          <section class="plan-card warning-card">
+            <h2>调整与安全</h2>
+            <ul class="clean-list">
+              <li>持续饥饿时，先增加一份蛋白质和蔬菜。</li>
+              <li>训练表现持续下降时，先增加训练前后主食并检查睡眠。</li>
+              <li>单次偏离计划不等于失败，不需要下一餐刻意不吃。</li>
+              <li>持续疲劳、头晕、明显胃肠不适、月经变化或其他异常时，暂停收紧饮食并及时就医。</li>
+            </ul>
+          </section>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="主导航">
+        <button class="nav-button active" type="button" data-jump="home" aria-current="page">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="m3 11 9-8 9 8M5 10v10h14V10" />
+          </svg>
+          <span>今天</span>
+        </button>
+        <button class="nav-button" type="button" data-jump="menu">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" />
+          </svg>
+          <span>菜单</span>
+        </button>
+        <button class="nav-button" type="button" data-jump="shopping">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 5h2l2 10h9l2-7H7M9 19h.01M17 19h.01" />
+          </svg>
+          <span>采购</span>
+        </button>
+        <button class="nav-button" type="button" data-jump="log">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M5 4h14v16H5zM8 9h8M8 13h5M8 17h3" />
+          </svg>
+          <span>打卡</span>
+        </button>
+        <button class="nav-button" type="button" data-jump="plan">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7" />
+          </svg>
+          <span>计划</span>
+        </button>
+      </nav>
+    </div>
+
+    <dialog class="install-dialog" id="installDialog">
+      <div class="install-dialog-icon" aria-hidden="true">
+        <img src="icons/icon-192.png" alt="" />
+      </div>
+      <p class="eyebrow">INSTALL APP</p>
+      <h2>添加到手机主屏幕</h2>
+      <div class="install-steps" id="installSteps"></div>
+      <button class="primary-button" id="closeInstallDialog" type="button">我知道了</button>
+    </dialog>
+
+    <dialog class="install-dialog outside-dialog" id="outsideDialog">
+      <p class="eyebrow">OUTSIDE MEAL</p>
+      <h2>添加外餐计划</h2>
+      <form id="outsideForm">
+        <div class="form-two-column">
+          <div>
+            <label class="field-label" for="outsideMember">成员</label>
+            <select class="field-control" id="outsideMember" name="memberId"></select>
+          </div>
+          <div>
+            <label class="field-label" for="outsideDate">日期</label>
+            <input class="field-control" id="outsideDate" name="date" type="date" required />
+          </div>
+        </div>
+        <div class="form-section">
+          <label class="field-label" for="outsideMeal">哪一餐</label>
+          <select class="field-control" id="outsideMeal" name="meal">
+            <option>早餐</option>
+            <option selected>午餐</option>
+            <option>晚餐</option>
+            <option>加餐</option>
+          </select>
+        </div>
+        <div class="form-section">
+          <label class="field-label" for="outsideNote">备注，可选</label>
+          <input
+            class="field-control"
+            id="outsideNote"
+            name="note"
+            type="text"
+            maxlength="60"
+            placeholder="例如：朋友聚会、公司午餐"
+          />
+        </div>
+        <div class="dialog-actions">
+          <button class="action-button secondary" id="cancelOutsideDialog" type="button">取消</button>
+          <button class="action-button primary" type="submit">保存外餐</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="install-dialog member-dialog" id="memberDialog">
+      <p class="eyebrow">MEMBERS</p>
+      <h2>修改成员名称</h2>
+      <p class="dialog-description">保存后会同步更新打卡、训练和外餐计划。</p>
+      <div class="form-section">
+        <label class="field-label" for="memberADialogInput">成员 1</label>
+        <input class="field-control" id="memberADialogInput" type="text" maxlength="12" />
+      </div>
+      <div class="form-section">
+        <label class="field-label" for="memberBDialogInput">成员 2</label>
+        <input class="field-control" id="memberBDialogInput" type="text" maxlength="12" />
+      </div>
+      <div class="dialog-actions">
+        <button class="action-button secondary" id="cancelMemberDialog" type="button">取消</button>
+        <button class="action-button primary" id="saveMemberDialog" type="button">保存名称</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+{
+  "id": "./",
+  "name": "长期饮食计划",
+  "short_name": "饮食计划",
+  "description": "包含每周菜单、外餐计划、训练调整、采购清单和每日打卡的长期饮食应用。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f3f0e7",
+  "theme_color": "#174f43",
+  "categories": ["health", "food", "lifestyle"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "今日菜单",
+      "short_name": "菜单",
+      "description": "查看当周菜单",
+      "url": "./#menu",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "每日打卡",
+      "short_name": "打卡",
+      "description": "记录三餐、训练和身体感受",
+      "url": "./#log",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "采购清单",
+      "short_name": "采购",
+      "description": "查看当周采购清单",
+      "url": "./#shopping",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "prefer_related_applications": false
+}
