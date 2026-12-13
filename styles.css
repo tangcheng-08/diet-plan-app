@@ -144,6 +144,51 @@ body {
   font-weight: 650;
 }
 
+.auth-invite-section {
+  margin: 0;
+}
+
+.cloud-couple-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 12px;
+  color: var(--green);
+  background: var(--green-light);
+  border: 1px solid rgba(23, 79, 67, 0.14);
+  border-radius: 11px;
+}
+
+.cloud-couple-panel > div span,
+.cloud-couple-panel > div strong {
+  display: block;
+}
+
+.cloud-couple-panel > div span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.cloud-couple-panel > div strong {
+  margin-top: 3px;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+}
+
+.cloud-couple-panel > button {
+  min-height: 34px;
+  padding: 0 12px;
+  color: #fff;
+  cursor: pointer;
+  background: var(--green);
+  border: 0;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .auth-message {
   min-height: 17px;
   margin: 12px 0 0;

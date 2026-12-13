@@ -822,6 +822,7 @@ function renderAllForCurrentUser() {
 function saveArray(key, value) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
+    window.cloudPersistState?.(key, value);
   } catch {
     showToast("当前浏览器不允许本地保存");
   }
@@ -830,6 +831,7 @@ function saveArray(key, value) {
 function saveObject(key, value) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
+    window.cloudPersistState?.(key, value);
   } catch {
     showToast("当前浏览器不允许本地保存");
   }

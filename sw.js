@@ -1,9 +1,12 @@
-const CACHE_NAME = "diet-mobile-app-v42";
+const CACHE_NAME = "diet-mobile-app-v43";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=42",
-  "./app.js?v=42",
+  "./styles.css?v=43",
+  "./supabase.min.js",
+  "./cloud-config.js?v=43",
+  "./app.js?v=43",
+  "./cloud.js?v=43",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
