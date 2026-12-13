@@ -17,7 +17,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-    <link rel="stylesheet" href="styles.css?v=43" />
+    <link rel="stylesheet" href="styles.css?v=44" />
   </head>
   <body>
     <section class="auth-screen" id="authScreen">
@@ -68,7 +68,7 @@
         </form>
 
         <p class="auth-message" id="authMessage"></p>
-        <p class="auth-note">账号保存在当前设备浏览器中。跨设备登录和同步需要后续接入云端后端。</p>
+        <p class="auth-note">账号由云端安全保存，两台手机登录同一情侣空间后会自动同步。</p>
       </div>
     </section>
 
@@ -140,7 +140,7 @@
                 新增通知
               </button>
             </div>
-            <p class="emergency-sync-note">当前预览支持同设备页面即时同步；跨手机同步需接入云端服务。</p>
+            <p class="emergency-sync-note">已启用云端同步，双方新增或完成的紧急通知会自动更新。</p>
             <div class="emergency-active" id="activeEmergency"></div>
             <details class="emergency-history">
               <summary>历史通知</summary>
@@ -541,8 +541,8 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="supabase.min.js"></script>
-    <script src="cloud-config.js?v=43"></script>
-    <script src="app.js?v=43"></script>
-    <script src="cloud.js?v=43"></script>
+    <script src="cloud-config.js?v=44"></script>
+    <script src="app.js?v=44"></script>
+    <script src="cloud.js?v=44"></script>
   </body>
 </html>
